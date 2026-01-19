@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic NFT Viewer - Sepolia Testnet</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 16px;
+            font-size: 18px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.4);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(17,153,142,0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        
+        .status-info {
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #90caf9;
+        }
+        
+        .status-success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+        
+        .status-error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+        
+        .status-warning {
+            background: #fff3e0;
+            color: #e65100;
+            border: 1px solid #ffcc80;
+        }
+        
+        .nft-display {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        
+        .nft-image-container {
+            flex: 1;
+            min-width: 250px;
+            text-align: center;
+        }
+        
+        .nft-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            transition: transform 0.3s;
+        }
+        
+        .nft-image:hover {
+            transform: scale(1.02);
+        }
+        
+        .nft-info {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .info-label {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .info-value {
+            color: #333;
+            font-weight: 600;
+            word-break: break-all;
+            text-align: right;
+            max-width: 200px;
+        }
+        
+        .level-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .level-0 { background: #e3f2fd; color: #1565c0; }
+        .level-1 { background: #fff3e0; color: #e65100; }
+        .level-2 { background: #e8f5e9; color: #2e7d32; }
+        
+        .actions {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .help-text {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+        
+        .tx-link {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .tx-link:hover {
+            text-decoration: underline;
+        }
+        
+        .image-levels {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+        
+        .level-preview {
+            text-align: center;
+            flex: 1;
+            min-width: 100px;
+        }
+        
+        .level-preview img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .level-preview.active img {
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+        }
+        
+        .level-preview p {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Dynamic NFT Viewer</h1>
+        <p class="subtitle">Sepolia テストネットで Dynamic NFT の画像変化を確認</p>
+        
+        <!-- 接続カード -->
+        <div class="card">
+            <h2>🔗 ウォレット接続</h2>
+            <div id="connection-status" class="status status-warning">
+                MetaMask に接続してください
+            </div>
+            <button id="connect-btn" class="btn btn-primary" onclick="connectWallet()">
+                MetaMask に接続
+            </button>
+            <div id="wallet-info" class="hidden">
+                <div class="info-row">
+                    <span class="info-label">接続アドレス:</span>
+                    <span class="info-value" id="wallet-address"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">ネットワーク:</span>
+                    <span class="info-value" id="network-name"></span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- コントラクト設定カード -->
+        <div class="card">
+            <h2>📝 コントラクト設定</h2>
+            <div class="form-group">
+                <label for="contract-address">コントラクトアドレス:</label>
+                <input type="text" id="contract-address" placeholder="0x..." />
+                <p class="help-text">Sepolia にデプロイした CovNft コントラクトのアドレスを入力してください</p>
+            </div>
+            <div class="form-group">
+                <label for="token-id">トークン ID:</label>
+                <input type="text" id="token-id" value="0" placeholder="0" />
+                <p class="help-text">確認したい NFT のトークン ID（初回ミントは 0）</p>
+            </div>
+            <button id="load-btn" class="btn btn-secondary" onclick="loadNFT()" disabled>
+                NFT を読み込む
+            </button>
+        </div>
+        
+        <!-- NFT 表示カード -->
+        <div id="nft-card" class="card hidden">
+            <h2>🖼️ NFT 情報</h2>
+            <div class="nft-display">
+                <div class="nft-image-container">
+                    <img id="nft-image" class="nft-image" src="" alt="NFT Image" />
+                    <div class="image-levels">
+                        <div id="level-0-preview" class="level-preview">
+                            <img src="https://ipfs.io/ipfs/bafkreiceljvli4vajr77gfxi23rku75c5sy2aj7d72unc2m7hb52lltyvy" alt="Level 0" />
+                            <p>Level 0</p>
+                        </div>
+                        <div id="level-1-preview" class="level-preview">
+                            <img src="https://ipfs.io/ipfs/bafkreigohxkrw64uahzvsiqowxknmqh43eteweffv6wpz5a5yd6jo3jmke" alt="Level 1" />
+                            <p>Level 1</p>
+                        </div>
+                        <div id="level-2-preview" class="level-preview">
+                            <img src="https://ipfs.io/ipfs/bafkreidpaqte63d5wuswv5aic4au5rw3rmp4435at7r3dlc6n7u4c2q2cq" alt="Level 2" />
+                            <p>Level 2</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="nft-info">
+                    <div class="info-row">
+                        <span class="info-label">NFT 名:</span>
+                        <span class="info-value" id="nft-name">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">シンボル:</span>
+                        <span class="info-value" id="nft-symbol">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">所有者:</span>
+                        <span class="info-value" id="nft-owner">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">現在のレベル:</span>
+                        <span class="info-value"><span id="nft-level" class="level-badge level-0">-</span></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Token URI:</span>
+                        <span class="info-value" id="nft-uri" style="font-size: 11px;">-</span>
+                    </div>
+                    
+                    <div class="actions">
+                        <h3 style="margin-bottom: 12px; color: #333;">📤 アクション</h3>
+                        <button id="mint-btn" class="btn btn-success" onclick="mintNFT()">
+                            NFT をミント
+                        </button>
+                        <button id="update-btn" class="btn btn-primary" onclick="updateNFT()">
+                            画像を更新 (dynamicNft)
+                        </button>
+                        <button class="btn btn-secondary" onclick="loadNFT()">
+                            更新を確認
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div id="action-status" class="status status-info hidden"></div>
+        </div>
+        
+        <!-- 使い方カード -->
+        <div class="card">
+            <h2>📖 使い方</h2>
+            <ol style="line-height: 2; color: #555; padding-left: 20px;">
+                <li><strong>MetaMask</strong> をインストールし、<strong>Sepolia テストネット</strong> に接続</li>
+                <li><a href="https://cloud.google.com/application/web3/faucet" target="_blank" class="tx-link">Faucet</a> から Sepolia ETH を取得</li>
+                <li><a href="https://remix.ethereum.org" target="_blank" class="tx-link">Remix IDE</a> で CovNft コントラクトを Sepolia にデプロイ</li>
+                <li>デプロイしたコントラクトアドレスを上の入力欄に入力</li>
+                <li>「NFT をミント」ボタンで NFT を発行</li>
+                <li>「画像を更新」ボタンで NFT の画像が変化することを確認！</li>
+            </ol>
+        </div>
+    </div>
+    
+    <!-- ethers.js を CDN から読み込み -->
+    <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script>
+    
+    <script>
+        // ethers.js が読み込まれているかチェック
+        if (typeof ethers === 'undefined') {
+            document.body.innerHTML = '<div style="padding: 20px; text-align: center; font-family: sans-serif;"><h1>エラー</h1><p>ethers.js ライブラリの読み込みに失敗しました。ページを再読み込みしてください。</p></div>';
+            throw new Error('ethers.js is not loaded');
+        }
+        
+        // CovNft コントラクトの ABI（必要な関数のみ）
+        const CONTRACT_ABI = [
+            // Read functions
+            {
+                "inputs": [],
+                "name": "name",
+                "outputs": [{"type": "string", "name": ""}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [],
+                "name": "symbol",
+                "outputs": [{"type": "string", "name": ""}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [{"type": "uint256", "name": "tokenId"}],
+                "name": "ownerOf",
+                "outputs": [{"type": "address", "name": ""}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [{"type": "uint256", "name": "tokenId"}],
+                "name": "tokenURI",
+                "outputs": [{"type": "string", "name": ""}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            {
+                "inputs": [{"type": "uint256", "name": "_tokenId"}],
+                "name": "NftStage",
+                "outputs": [{"type": "uint256", "name": ""}],
+                "stateMutability": "view",
+                "type": "function"
+            },
+            // Write functions
+            {
+                "inputs": [{"type": "address", "name": "to"}],
+                "name": "safeMint",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            },
+            {
+                "inputs": [{"type": "uint256", "name": "_tokenId"}],
+                "name": "dynamicNft",
+                "outputs": [],
+                "stateMutability": "nonpayable",
+                "type": "function"
+            }
+        ];
+        
+        // IPFS URIs for image preview
+        const IPFS_IMAGES = [
+            "https://ipfs.io/ipfs/bafkreiceljvli4vajr77gfxi23rku75c5sy2aj7d72unc2m7hb52lltyvy",
+            "https://ipfs.io/ipfs/bafkreigohxkrw64uahzvsiqowxknmqh43eteweffv6wpz5a5yd6jo3jmke",
+            "https://ipfs.io/ipfs/bafkreidpaqte63d5wuswv5aic4au5rw3rmp4435at7r3dlc6n7u4c2q2cq"
+        ];
+        
+        let provider = null;
+        let signer = null;
+        let contract = null;
+        let userAddress = null;
+        
+        // MetaMask に接続
+        async function connectWallet() {
+            const statusEl = document.getElementById('connection-status');
+            const connectBtn = document.getElementById('connect-btn');
+            
+            if (typeof window.ethereum === 'undefined') {
+                statusEl.className = 'status status-error';
+                statusEl.textContent = 'MetaMask がインストールされていません。MetaMask をインストールしてください。';
+                return;
+            }
+            
+            try {
+                connectBtn.disabled = true;
+                connectBtn.innerHTML = '<span class="loading"></span>接続中...';
+                
+                // MetaMask に接続リクエスト
+                const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                userAddress = accounts[0];
+                
+                // ethers.js プロバイダーを作成
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                signer = provider.getSigner();
+                
+                // ネットワーク情報を取得
+                const network = await provider.getNetwork();
+                
+                // 接続情報を表示
+                document.getElementById('wallet-address').textContent = shortenAddress(userAddress);
+                document.getElementById('network-name').textContent = getNetworkName(network.chainId);
+                document.getElementById('wallet-info').classList.remove('hidden');
+                
+                // Sepolia かどうかチェック
+                if (network.chainId === 11155111) {
+                    statusEl.className = 'status status-success';
+                    statusEl.textContent = '✅ Sepolia テストネットに接続しました！';
+                } else {
+                    statusEl.className = 'status status-warning';
+                    statusEl.textContent = '⚠️ Sepolia テストネットに切り替えてください（現在: ' + getNetworkName(network.chainId) + '）';
+                }
+                
+                // ロードボタンを有効化
+                document.getElementById('load-btn').disabled = false;
+                
+                connectBtn.textContent = '接続済み';
+                
+                // アカウント変更を監視
+                window.ethereum.on('accountsChanged', handleAccountsChanged);
+                window.ethereum.on('chainChanged', () => window.location.reload());
+                
+            } catch (error) {
+                console.error('Connection error:', error);
+                statusEl.className = 'status status-error';
+                statusEl.textContent = 'エラー: ' + error.message;
+                connectBtn.disabled = false;
+                connectBtn.textContent = 'MetaMask に接続';
+            }
+        }
+        
+        // NFT 情報を読み込む
+        async function loadNFT() {
+            const contractAddress = document.getElementById('contract-address').value.trim();
+            const tokenId = document.getElementById('token-id').value.trim();
+            const nftCard = document.getElementById('nft-card');
+            
+            if (!contractAddress) {
+                alert('コントラクトアドレスを入力してください');
+                return;
+            }
+            
+            if (!ethers.utils.isAddress(contractAddress)) {
+                alert('有効なコントラクトアドレスを入力してください');
+                return;
+            }
+            
+            try {
+                // コントラクトインスタンスを作成
+                contract = new ethers.Contract(contractAddress, CONTRACT_ABI, signer);
+                
+                // 基本情報を取得
+                const name = await contract.name();
+                const symbol = await contract.symbol();
+                
+                document.getElementById('nft-name').textContent = name;
+                document.getElementById('nft-symbol').textContent = symbol;
+                
+                nftCard.classList.remove('hidden');
+                
+                // トークン情報を取得（存在する場合）
+                try {
+                    const owner = await contract.ownerOf(tokenId);
+                    const tokenURI = await contract.tokenURI(tokenId);
+                    const stage = await contract.NftStage(tokenId);
+                    
+                    document.getElementById('nft-owner').textContent = shortenAddress(owner);
+                    document.getElementById('nft-uri').textContent = tokenURI;
+                    
+                    // レベル表示を更新
+                    const levelEl = document.getElementById('nft-level');
+                    levelEl.textContent = 'Level ' + stage.toString();
+                    levelEl.className = 'level-badge level-' + stage.toString();
+                    
+                    // 画像を表示
+                    const imageUrl = IPFS_IMAGES[stage.toNumber()];
+                    document.getElementById('nft-image').src = imageUrl;
+                    
+                    // レベルプレビューを更新
+                    document.querySelectorAll('.level-preview').forEach((el, idx) => {
+                        el.classList.toggle('active', idx === stage.toNumber());
+                    });
+                    
+                    showActionStatus('NFT 情報を読み込みました', 'success');
+                    
+                } catch (tokenError) {
+                    console.log('Token not found:', tokenError);
+                    document.getElementById('nft-owner').textContent = 'ミントされていません';
+                    document.getElementById('nft-uri').textContent = '-';
+                    document.getElementById('nft-level').textContent = '-';
+                    document.getElementById('nft-image').src = '';
+                    
+                    document.querySelectorAll('.level-preview').forEach(el => {
+                        el.classList.remove('active');
+                    });
+                    
+                    showActionStatus('トークン ID ' + tokenId + ' はまだミントされていません。「NFT をミント」ボタンでミントしてください。', 'warning');
+                }
+                
+            } catch (error) {
+                console.error('Load error:', error);
+                showActionStatus('エラー: ' + error.message, 'error');
+            }
+        }
+        
+        // NFT をミント
+        async function mintNFT() {
+            if (!contract || !userAddress) {
+                alert('先にコントラクトを読み込んでください');
+                return;
+            }
+            
+            const mintBtn = document.getElementById('mint-btn');
+            
+            try {
+                mintBtn.disabled = true;
+                mintBtn.innerHTML = '<span class="loading"></span>ミント中...';
+                showActionStatus('トランザクションを送信中...', 'info');
+                
+                const tx = await contract.safeMint(userAddress);
+                showActionStatus('トランザクション送信完了。確認待ち... <a href="https://sepolia.etherscan.io/tx/' + tx.hash + '" target="_blank" class="tx-link">Etherscan で確認</a>', 'info');
+                
+                await tx.wait();
+                
+                showActionStatus('✅ NFT のミントが完了しました！ <a href="https://sepolia.etherscan.io/tx/' + tx.hash + '" target="_blank" class="tx-link">Etherscan で確認</a>', 'success');
+                
+                // 情報を再読み込み
+                await loadNFT();
+                
+            } catch (error) {
+                console.error('Mint error:', error);
+                showActionStatus('エラー: ' + error.message, 'error');
+            } finally {
+                mintBtn.disabled = false;
+                mintBtn.textContent = 'NFT をミント';
+            }
+        }
+        
+        // NFT を更新
+        async function updateNFT() {
+            if (!contract) {
+                alert('先にコントラクトを読み込んでください');
+                return;
+            }
+            
+            const tokenId = document.getElementById('token-id').value.trim();
+            const updateBtn = document.getElementById('update-btn');
+            
+            try {
+                updateBtn.disabled = true;
+                updateBtn.innerHTML = '<span class="loading"></span>更新中...';
+                showActionStatus('トランザクションを送信中...', 'info');
+                
+                const tx = await contract.dynamicNft(tokenId);
+                showActionStatus('トランザクション送信完了。確認待ち... <a href="https://sepolia.etherscan.io/tx/' + tx.hash + '" target="_blank" class="tx-link">Etherscan で確認</a>', 'info');
+                
+                await tx.wait();
+                
+                showActionStatus('✅ NFT の画像更新が完了しました！「更新を確認」ボタンで新しい画像を確認してください。 <a href="https://sepolia.etherscan.io/tx/' + tx.hash + '" target="_blank" class="tx-link">Etherscan で確認</a>', 'success');
+                
+                // 少し待ってから情報を再読み込み
+                setTimeout(async () => {
+                    await loadNFT();
+                }, 1000);
+                
+            } catch (error) {
+                console.error('Update error:', error);
+                showActionStatus('エラー: ' + error.message, 'error');
+            } finally {
+                updateBtn.disabled = false;
+                updateBtn.textContent = '画像を更新 (dynamicNft)';
+            }
+        }
+        
+        // ユーティリティ関数
+        function shortenAddress(address) {
+            return address.slice(0, 6) + '...' + address.slice(-4);
+        }
+        
+        function getNetworkName(chainId) {
+            const networks = {
+                1: 'Ethereum Mainnet',
+                11155111: 'Sepolia Testnet',
+                5: 'Goerli Testnet',
+                137: 'Polygon Mainnet',
+                80001: 'Mumbai Testnet'
+            };
+            return networks[chainId] || 'Unknown Network (' + chainId + ')';
+        }
+        
+        function handleAccountsChanged(accounts) {
+            if (accounts.length === 0) {
+                window.location.reload();
+            } else if (accounts[0] !== userAddress) {
+                userAddress = accounts[0];
+                document.getElementById('wallet-address').textContent = shortenAddress(userAddress);
+            }
+        }
+        
+        function showActionStatus(message, type) {
+            const statusEl = document.getElementById('action-status');
+            statusEl.className = 'status status-' + type;
+            statusEl.innerHTML = message;
+            statusEl.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
